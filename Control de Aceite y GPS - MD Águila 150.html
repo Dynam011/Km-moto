@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Control Aceite GPS - MD Águila 150</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .recording-pulse {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-12 select-none">
+
+    <!-- Contenedor Principal -->
+    <div class="w-full max-w-md mx-auto px-4 pt-5 flex-1 flex flex-col gap-5">
+
+        <!-- Encabezado de la Moto -->
+        <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                    <!-- Icono Moto SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="5.5" cy="17.5" r="3.5"/>
+                        <circle cx="18.5" cy="17.5" r="3.5"/>
+                        <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white leading-tight">MD Águila 150</h1>
+                    <p class="text-xs font-medium text-amber-400 flex items-center gap-1 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                        Aceite EK Cronus
+                    </p>
+                </div>
+            </div>
+            <button id="btn-edit-config" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition active:scale-95" title="Configurar meta y fecha">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Tarjeta de Progreso del Aceite -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <span class="text-xs uppercase tracking-wider font-semibold text-slate-400">Recorrido Actual</span>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="total-km-display" class="text-4xl font-extrabold text-white tracking-tight">0.00</span>
+                        <span class="text-sm font-semibold text-slate-400">/ <span id="target-km-display">2000</span> km</span>
+                    </div>
+                </div>
+                <div id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    Óptimo
+                </div>
+            </div>
+
+            <!-- Barra de Progreso -->
+            <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5 mb-3">
+                <div id="progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <!-- Métricas Secundarias -->
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/80 text-xs">
+                <div>
+                    <span class="text-slate-400 block">Restante para cambio:</span>
+                    <span id="remaining-km-display" class="text-sm font-bold text-slate-200">2,000.0 km</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-slate-400 block">Último cambio:</span>
+                    <span id="last-change-display" class="text-sm font-semibold text-slate-200">03 Dic 2026</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel de Grabación GPS en Vivo -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col items-center text-center relative overflow-hidden">
+            
+            <!-- Indicador de Estado GPS -->
+            <div class="w-full flex justify-between items-center mb-4">
+                <div class="flex items-center gap-2 text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/50">
+                    <span id="gps-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="gps-status-text" class="text-slate-300">GPS en espera</span>
+                </div>
+                <span id="gps-accuracy" class="text-xs text-slate-500 font-mono">Precisión: --</span>
+            </div>
+
+            <!-- Lectura en Vivo del Viaje -->
+            <div class="my-2">
+                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Distancia del Recorrido</span>
+                <div id="live-distance-main" class="text-5xl font-black text-white tracking-tight my-1 font-mono">
+                    0 <span class="text-2xl font-bold text-slate-400">m</span>
+                </div>
+                <div class="flex items-center justify-center gap-4 text-xs text-slate-400 font-mono mt-1">
+                    <span id="live-distance-km">0.000 km</span>
+                    <span>•</span>
+                    <span id="live-timer">00:00:00</span>
+                </div>
+            </div>
+
+            <!-- Botón Principal de Acción (Iniciar / Detener) -->
+            <div class="w-full mt-5 flex flex-col gap-3">
+                <button id="btn-start-trip" class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-lg shadow-lg shadow-emerald-900/30 transition transform active:scale-[0.98] flex items-center justify-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    INICIAR RECORRIDO
+                </button>
+
+                <button id="btn-stop-trip" class="hidden w-full py-4 px-6 rounded-2xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-bold text-lg shadow-lg shadow-rose-900/30 transition transform active:scale-[0.98] flex items-center justify-center gap-3 recording-pulse">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                        <rect x="6" y="6" width="12" height="12" rx="2"/>
+                    </svg>
+                    DETENER Y GUARDAR
+                </button>
+
+                <!-- Botón Secundario: Ingreso Manual -->
+                <button id="btn-open-manual" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-700/60 transition flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Agregar recorrido manual (si olvidaste activar GPS)
+                </button>
+            </div>
+        </section>
+
+        <!-- Historial de Recorridos -->
+        <section class="flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider">Historial de Viajes</h2>
+                <span id="trips-count" class="text-xs text-slate-500 font-medium">0 registros</span>
+            </div>
+
+            <div id="trips-list" class="flex flex-col gap-2.5">
+                <!-- Los recorridos se insertan dinámicamente aquí -->
+            </div>
+        </section>
+
+        <!-- Botón de Reinicio por Cambio de Aceite -->
+        <footer class="mt-4 pt-4 border-t border-slate-800/80">
+            <button id="btn-open-reset" class="w-full py-3.5 px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold text-sm transition flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                Reiniciar por Cambio de Aceite
+            </button>
+            <p class="text-[11px] text-slate-500 text-center mt-2">
+                Mantén la pantalla encendida o el navegador abierto mientras ruedas para máxima precisión GPS.
+            </p>
+        </footer>
+    </div>
+
+    <!-- MODAL: Notificación Toast / Alerta Personalizada -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- MODAL: Agregar Recorrido Manual -->
+    <div id="modal-manual" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1">Agregar Recorrido Manual</h3>
+            <p class="text-xs text-slate-400 mb-4">Úsalo si hiciste una ruta sin activar el GPS (puedes medirla en Google Maps).</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Distancia recorrida</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="manual-distance" step="0.1" min="0.1" placeholder="Ej: 12.5" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-white font-bold focus:outline-none focus:border-amber-500">
+                        <select id="manual-unit" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-3 text-white font-semibold focus:outline-none">
+                            <option value="km">km</option>
+                            <option value="m">metros</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nota o ruta (opcional)</label>
+                    <input type="text" id="manual-note" placeholder="Ej: Ida y vuelta al trabajo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button id="btn-cancel-manual" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Cancelar</button>
+                <button id="btn-save-manual" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Configuración (Meta y Fecha) -->
+    <div id="modal-config" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1">Configuración del Aceite</h3>
+            <p class="text-xs text-slate-400 mb-4">Ajusta el límite recomendado para tu EK Cronus.</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Meta de cambio (Kilómetros)</label>
+                    <input type="number" id="config-target-km" step="100" min="500" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-white font-bold focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Fecha del último cambio</label>
+                    <input type="date" id="config-last-date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-white font-semibold focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button id="btn-cancel-config" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Cancelar</button>
+                <button id="btn-save-config" class="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">Actualizar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmar Reinicio por Cambio de Aceite -->
+    <div id="modal-reset" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-1">¿Hiciste el cambio de aceite?</h3>
+            <p class="text-xs text-slate-400 mb-5">Esto pondrá el contador en <strong>0.00 km</strong>, limpiará el historial del ciclo actual y actualizará la fecha del cambio a hoy.</p>
+            
+            <div class="flex gap-3">
+                <button id="btn-cancel-reset" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Cancelar</button>
+                <button id="btn-confirm-reset" class="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">Sí, reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmar Eliminar Viaje -->
+    <div id="modal-delete-trip" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl text-center">
+            <h3 class="text-base font-bold text-white mb-1">¿Eliminar este recorrido?</h3>
+            <p class="text-xs text-slate-400 mb-5">Se restará su distancia del total acumulado.</p>
+            <div class="flex gap-3">
+                <button id="btn-cancel-delete" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Cancelar</button>
+                <button id="btn-confirm-delete" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Aplicación de Control de Kilometraje GPS y Cambio de Aceite
+         * Moto: MD Águila 150 | Aceite: EK Cronus
+         */
+
+        // Clave de almacenamiento local
+        const STORAGE_KEY = 'md_aguila_oil_tracker_v1';
+
+        // Estado inicial por defecto
+        let appState = {
+            targetKm: 2000,
+            lastChangeDate: '2026-12-03', // Fecha del cambio actual
+            trips: [] // { id, date, time, meters, durationSec, type: 'gps'|'manual', note }
+        };
+
+        // Variables de rastreo GPS en vivo
+        let isRecording = false;
+        let watchId = null;
+        let wakeLock = null;
+        let currentTripMeters = 0;
+        let lastCoords = null;
+        let tripStartTime = null;
+        let timerInterval = null;
+        let tripIdToDelete = null;
+
+        // Referencias DOM
+        const els = {
+            totalKm: document.getElementById('total-km-display'),
+            targetKm: document.getElementById('target-km-display'),
+            remainingKm: document.getElementById('remaining-km-display'),
+            lastChange: document.getElementById('last-change-display'),
+            progressBar: document.getElementById('progress-bar'),
+            statusBadge: document.getElementById('status-badge'),
+            gpsDot: document.getElementById('gps-dot'),
+            gpsStatusText: document.getElementById('gps-status-text'),
+            gpsAccuracy: document.getElementById('gps-accuracy'),
+            liveDistMain: document.getElementById('live-distance-main'),
+            liveDistKm: document.getElementById('live-distance-km'),
+            liveTimer: document.getElementById('live-timer'),
+            btnStart: document.getElementById('btn-start-trip'),
+            btnStop: document.getElementById('btn-stop-trip'),
+            tripsList: document.getElementById('trips-list'),
+            tripsCount: document.getElementById('trips-count'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        // Cargar datos desde localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                console.error('Error cargando datos locales:', e);
+            }
+        }
+
+        // Guardar datos en localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Error al guardar en el teléfono', 'error');
+            }
+        }
+
+        // Sistema de notificaciones visuales (reemplazo moderno de alert)
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 border-slate-700 text-white',
+                success: 'bg-emerald-900/95 border-emerald-500/50 text-emerald-100',
+                warning: 'bg-amber-900/95 border-amber-500/50 text-amber-100',
+                error: 'bg-rose-900/95 border-rose-500/50 text-rose-100'
+            };
+            toast.className = `px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold text-center transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            els.toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Fórmula de Haversine para calcular distancia en metros entre dos coordenadas GPS
+        function calculateHaversineMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000; // Radio de la Tierra en metros
+            const toRad = deg => (deg * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        // Formatear fecha legible en español
+        function formatDisplayDate(isoDateStr) {
+            if (!isoDateStr) return '--';
+            const [year, month, day] = isoDateStr.split('-');
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            return `${day} ${months[parseInt(month, 10) - 1]} ${year}`;
+        }
+
+        // Formatear segundos a HH:MM:SS
+        function formatDuration(totalSeconds) {
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+        }
+
+        // Actualizar toda la interfaz gráfica
+        function renderUI() {
+            // Calcular total de metros acumulados
+            const totalMeters = appState.trips.reduce((acc, t) => acc + (Number(t.meters) || 0), 0);
+            const totalKm = totalMeters / 1000;
+            const targetKm = Number(appState.targetKm) || 2000;
+            const remainingKm = Math.max(0, targetKm - totalKm);
+            const percentage = Math.min(100, (totalKm / targetKm) * 100);
+
+            // Actualizar textos principales
+            els.totalKm.textContent = totalKm.toFixed(2);
+            els.targetKm.textContent = targetKm;
+            els.remainingKm.textContent = `${remainingKm.toLocaleString('es-VE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+            els.lastChange.textContent = formatDisplayDate(appState.lastChangeDate);
+            els.progressBar.style.width = `${percentage}%`;
+
+            // Cambiar colores según alerta de mantenimiento
+            if (remainingKm <= 0) {
+                els.progressBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+                els.statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40';
+                els.statusBadge.textContent = '¡Cambiar Aceite!';
+            } else if (remainingKm <= 300) {
+                els.progressBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';
+                els.statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40';
+                els.statusBadge.textContent = 'Próximo cambio';
+            } else {
+                els.progressBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';
+                els.statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                els.statusBadge.textContent = 'Óptimo';
+            }
+
+            // Renderizar historial de viajes
+            els.tripsCount.textContent = `${appState.trips.length} ${appState.trips.length === 1 ? 'registro' : 'registros'}`;
+            els.tripsList.innerHTML = '';
+
+            if (appState.trips.length === 0) {
+                els.tripsList.innerHTML = `
+                    <div class="bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl p-6 text-center">
+                        <p class="text-xs text-slate-400">Aún no hay recorridos registrados en este ciclo.</p>
+                        <p class="text-[11px] text-slate-500 mt-1">Presiona "Iniciar Recorrido" antes de arrancar tu moto.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Mostrar los más recientes primero
+            const sortedTrips = [...appState.trips].reverse();
+            sortedTrips.forEach(trip => {
+                const kmVal = (trip.meters / 1000).toFixed(2);
+                const mVal = Math.round(trip.meters);
+                const isManual = trip.type === 'manual';
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800/90 rounded-xl p-3.5 flex items-center justify-between gap-3';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-lg ${isManual ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'} flex items-center justify-center shrink-0">
+                            ${isManual 
+                                ? '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
+                                : '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+                            }
+                        </div>
+                        <div class="truncate">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-white">${kmVal} km</span>
+                                <span class="text-[11px] font-mono text-slate-400">(${mVal.toLocaleString('es-VE')} m)</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 truncate">
+                                ${trip.date} • ${trip.time} ${trip.note ? `• ${trip.note}` : ''}
+                            </p>
+                        </div>
+                    </div>
+                    <button data-id="${trip.id}" class="btn-delete-trip p-2 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition shrink-0" title="Eliminar recorrido">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                    </button>
+                `;
+                els.tripsList.appendChild(card);
+            });
+
+            // Asignar eventos de eliminación
+            document.querySelectorAll('.btn-delete-trip').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    tripIdToDelete = e.currentTarget.getAttribute('data-id');
+                    document.getElementById('modal-delete-trip').classList.remove('hidden');
+                });
+            });
+        }
+
+        // Actualizar pantalla en vivo durante el recorrido
+        function updateLiveDisplay() {
+            const metersRounded = Math.round(currentTripMeters);
+            const kmFormatted = (currentTripMeters / 1000).toFixed(3);
+
+            if (metersRounded < 1000) {
+                els.liveDistMain.innerHTML = `${metersRounded} <span class="text-2xl font-bold text-slate-400">m</span>`;
+            } else {
+                els.liveDistMain.innerHTML = `${(currentTripMeters / 1000).toFixed(2)} <span class="text-2xl font-bold text-slate-400">km</span>`;
+            }
+            els.liveDistKm.textContent = `${kmFormatted} km`;
+        }
+
+        // Intentar mantener pantalla activa (Wake Lock API) para que el GPS no se duerma
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {
+                // Ignorar si el navegador no lo permite
+            }
+        }
+
+        function releaseWakeLock() {
+            if (wakeLock !== null) {
+                wakeLock.release().then(() => { wakeLock = null; });
+            }
+        }
+
+        // Iniciar rastreo GPS
+        function startTrip() {
+            if (!('geolocation' in navigator)) {
+                showToast('Tu navegador no soporta GPS.', 'error');
+                return;
+            }
+
+            isRecording = true;
+            currentTripMeters = 0;
+            lastCoords = null;
+            tripStartTime = Date.now();
+
+            // Cambiar botones
+            els.btnStart.classList.add('hidden');
+            els.btnStop.classList.remove('hidden');
+
+            // Estado visual GPS
+            els.gpsDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+            els.gpsStatusText.textContent = 'Buscando señal GPS...';
+            els.gpsStatusText.className = 'text-amber-300';
+
+            updateLiveDisplay();
+            requestWakeLock();
+
+            // Cronómetro en vivo
+            timerInterval = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - tripStartTime) / 1000);
+                els.liveTimer.textContent = formatDuration(elapsedSec);
+            }, 1000);
+
+            // Escuchar posición GPS con alta precisión
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+
+                    // Actualizar indicador de señal
+                    els.gpsDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    els.gpsStatusText.textContent = 'GPS Activo';
+                    els.gpsStatusText.className = 'text-emerald-400 font-semibold';
+                    els.gpsAccuracy.textContent = `Precisión: ±${Math.round(accuracy)}m`;
+
+                    // Filtrar lecturas con muy mala precisión (> 45 metros de error)
+                    if (accuracy > 45) return;
+
+                    if (lastCoords) {
+                        const segmentMeters = calculateHaversineMeters(
+                            lastCoords.latitude,
+                            lastCoords.longitude,
+                            latitude,
+                            longitude
+                        );
+
+                        // Filtro anti-ruido: ignorar micro-saltos menores a 3 metros cuando la moto está detenida
+                        if (segmentMeters >= 3) {
+                            currentTripMeters += segmentMeters;
+                            lastCoords = { latitude, longitude };
+                            updateLiveDisplay();
+                        }
+                    } else {
+                        lastCoords = { latitude, longitude };
+                    }
+                },
+                (error) => {
+                    els.gpsDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                    els.gpsStatusText.textContent = 'Error de señal GPS';
+                    els.gpsStatusText.className = 'text-rose-400';
+                    
+                    if (error.code === 1) {
+                        showToast('Permiso de ubicación denegado. Actívalo en tu navegador.', 'error');
+                    } else {
+                        showToast('Señal GPS débil. Asegúrate de estar al aire libre.', 'warning');
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 0,
+                    timeout: 10000
+                }
+            );
+        }
+
+        // Detener y guardar recorrido GPS
+        function stopAndSaveTrip() {
+            if (!isRecording) return;
+
+            isRecording = false;
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            releaseWakeLock();
+
+            // Restaurar UI
+            els.btnStop.classList.add('hidden');
+            els.btnStart.classList.remove('hidden');
+            els.gpsDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            els.gpsStatusText.textContent = 'GPS en espera';
+            els.gpsStatusText.className = 'text-slate-300';
+            els.gpsAccuracy.textContent = 'Precisión: --';
+
+            const durationSec = Math.floor((Date.now() - tripStartTime) / 1000);
+
+            // Validar que haya recorrido al menos 5 metros
+            if (currentTripMeters < 5) {
+                showToast('Recorrido muy corto (menos de 5m), no se guardó.', 'warning');
+                currentTripMeters = 0;
+                els.liveTimer.textContent = '00:00:00';
+                updateLiveDisplay();
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' });
+            const timeStr = now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+
+            appState.trips.push({
+                id: Date.now().toString(),
+                date: dateStr,
+                time: timeStr,
+                meters: Math.round(currentTripMeters),
+                durationSec,
+                type: 'gps',
+                note: ''
+            });
+
+            saveState();
+            renderUI();
+
+            const savedKm = (currentTripMeters / 1000).toFixed(2);
+            showToast(`¡Recorrido guardado! +${savedKm} km (${Math.round(currentTripMeters)} m)`, 'success');
+
+            // Reiniciar contadores en vivo
+            currentTripMeters = 0;
+            els.liveTimer.textContent = '00:00:00';
+            updateLiveDisplay();
+        }
+
+        // Eventos de botones principales
+        els.btnStart.addEventListener('click', startTrip);
+        els.btnStop.addEventListener('click', stopAndSaveTrip);
+
+        // Modal: Ingreso Manual
+        const modalManual = document.getElementById('modal-manual');
+        document.getElementById('btn-open-manual').addEventListener('click', () => {
+            document.getElementById('manual-distance').value = '';
+            document.getElementById('manual-note').value = '';
+            modalManual.classList.remove('hidden');
+        });
+        document.getElementById('btn-cancel-manual').addEventListener('click', () => modalManual.classList.add('hidden'));
+        document.getElementById('btn-save-manual').addEventListener('click', () => {
+            const val = parseFloat(document.getElementById('manual-distance').value);
+            const unit = document.getElementById('manual-unit').value;
+            const note = document.getElementById('manual-note').value.trim();
+
+            if (isNaN(val) || val <= 0) {
+                showToast('Ingresa una distancia válida mayor a 0.', 'warning');
+                return;
+            }
+
+            const meters = unit === 'km' ? Math.round(val * 1000) : Math.round(val);
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' });
+            const timeStr = now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+
+            appState.trips.push({
+                id: Date.now().toString(),
+                date: dateStr,
+                time: timeStr,
+                meters,
+                durationSec: 0,
+                type: 'manual',
+                note: note || 'Registro manual'
+            });
+
+            saveState();
+            renderUI();
+            modalManual.classList.add('hidden');
+            showToast(`Agregado: ${(meters / 1000).toFixed(2)} km`, 'success');
+        });
+
+        // Modal: Configuración
+        const modalConfig = document.getElementById('modal-config');
+        document.getElementById('btn-edit-config').addEventListener('click', () => {
+            document.getElementById('config-target-km').value = appState.targetKm;
+            document.getElementById('config-last-date').value = appState.lastChangeDate;
+            modalConfig.classList.remove('hidden');
+        });
+        document.getElementById('btn-cancel-config').addEventListener('click', () => modalConfig.classList.add('hidden'));
+        document.getElementById('btn-save-config').addEventListener('click', () => {
+            const newTarget = parseInt(document.getElementById('config-target-km').value, 10);
+            const newDate = document.getElementById('config-last-date').value;
+
+            if (isNaN(newTarget) || newTarget < 100) {
+                showToast('La meta debe ser al menos 100 km.', 'warning');
+                return;
+            }
+
+            appState.targetKm = newTarget;
+            if (newDate) appState.lastChangeDate = newDate;
+
+            saveState();
+            renderUI();
+            modalConfig.classList.add('hidden');
+            showToast('Configuración actualizada', 'success');
+        });
+
+        // Modal: Reinicio por Cambio de Aceite
+        const modalReset = document.getElementById('modal-reset');
+        document.getElementById('btn-open-reset').addEventListener('click', () => modalReset.classList.remove('hidden'));
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => modalReset.classList.add('hidden'));
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+            const today = new Date().toISOString().split('T')[0];
+            appState.trips = [];
+            appState.lastChangeDate = today;
+            saveState();
+            renderUI();
+            modalReset.classList.add('hidden');
+            showToast('¡Contador reiniciado a 0 km! Nuevo ciclo iniciado.', 'success');
+        });
+
+        // Modal: Eliminar Viaje Individual
+        const modalDeleteTrip = document.getElementById('modal-delete-trip');
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+            tripIdToDelete = null;
+            modalDeleteTrip.classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+            if (tripIdToDelete) {
+                appState.trips = appState.trips.filter(t => t.id !== tripIdToDelete);
+                saveState();
+                renderUI();
+                showToast('Recorrido eliminado', 'info');
+            }
+            tripIdToDelete = null;
+            modalDeleteTrip.classList.add('hidden');
+        });
+
+        // Inicializar aplicación al cargar
+        loadState();
+        renderUI();
+    </script>
+</body>
+</html>

@@ -337,8 +337,8 @@
         const LEGACY_STORAGE_KEY = 'md_aguila_oil_tracker_v1';
 
         // Constantes de verificación GPS para MD Águila 150
-        const MAX_ACCURACY_METERS = 45;      // Descartar lecturas con error > 45m
-        const MIN_MOVE_METERS = 4;           // Evitar deriva GPS estando detenido
+        const MAX_ACCURACY_METERS = 120;     // Permitir señal urbana/exterior hasta 120m (solo descartar saltos de antena celular >120m)
+        const MIN_MOVE_METERS = 3;           // Mínimo movimiento para evitar deriva en reposo
         const MAX_SPEED_MPS = 42;            // ~151 km/h (límite físico razonable para 150cc)
         const MAX_INSTANT_JUMP_M = 400;      // Salto máximo permitido en < 5s
         const WATCHDOG_TIMEOUT_MS = 20000;   // Verificar GPS si pasan 20s sin señal
@@ -812,14 +812,14 @@
 
             if (accuracy > MAX_ACCURACY_METERS) {
                 els.gpsDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                els.gpsStatusText.textContent = 'Señal imprecisa (filtrando)';
+                els.gpsStatusText.textContent = `Señal muy baja (±${accRounded}m)`;
                 els.gpsStatusText.className = 'text-amber-300';
                 return;
             }
 
-            els.gpsDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-            els.gpsStatusText.textContent = accuracy <= 20 ? 'GPS Óptimo' : 'GPS Activo';
-            els.gpsStatusText.className = 'text-emerald-400 font-semibold';
+            els.gpsDot.className = accuracy <= 35 ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400';
+            els.gpsStatusText.textContent = accuracy <= 25 ? 'GPS Óptimo' : (accuracy <= 55 ? 'GPS Activo' : 'GPS Señal Media');
+            els.gpsStatusText.className = accuracy <= 35 ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold';
             hideSystemAlert();
 
             active.lastUpdateTime = Date.now();
@@ -829,6 +829,7 @@
                 active.pointsCount += 1;
                 saveState();
                 updateLiveDisplay();
+                showToast(`Punto inicial fijado (±${accRounded}m). ¡Ya puedes avanzar!`, 'info');
                 return;
             }
 
@@ -855,8 +856,8 @@
                 return;
             }
 
-            // Filtro anti-deriva cuando la moto está detenida
-            const dynamicThreshold = Math.max(MIN_MOVE_METERS, accuracy * 0.25);
+            // Filtro adaptativo: evita micro-deriva en reposo pero permite detectar caminatas de prueba (10-15m) y rodadas
+            const dynamicThreshold = Math.min(8, Math.max(MIN_MOVE_METERS, accuracy * 0.15));
             if (segmentMeters >= dynamicThreshold) {
                 active.currentTripMeters += segmentMeters;
                 active.lastCoords = { latitude, longitude, timestamp, accuracy };
